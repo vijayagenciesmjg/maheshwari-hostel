@@ -32,8 +32,7 @@ label{font-size:12px;color:var(--mute)}.hide{display:none}.err{color:#c0392b;fon
 </head>
 <body>
 <div class="wrap">
-<h1>Maheshwari Hostel Directory</h1>
-<div class="sub">Chhatrapati Sambhajinagar</div>
+<div style="display:flex;align-items:center;gap:12px"><img src="logo.png" alt="Maheshwari Hostel Sambhajinagar" style="height:72px;width:auto;background:#fff;border-radius:10px;padding:4px"><div><h1>Hostel Directory</h1><div class="sub">Alumni &amp; staff contacts</div></div></div>
 
 <div id="gate" class="box" style="margin-top:14px">
   <b>Enter access password</b>
@@ -60,7 +59,7 @@ label{font-size:12px;color:var(--mute)}.hide{display:none}.err{color:#c0392b;fon
   <div id="bd"></div>
   <div class="tabs" id="tabs"></div>
   <div id="search">
-    <input id="q" placeholder="Search name, city, profession, keywords (e.g. CCTV, catering)…" aria-label="Search">
+    <input id="q" placeholder="Search name, nickname, place, profession, company…" aria-label="Search">
     <div class="row">
       <div><label>Batch from (year)</label><input id="yf" type="number" placeholder="2006"></div>
       <div><label>Batch to (year)</label><input id="yt" type="number" placeholder="2013"></div>
@@ -73,9 +72,8 @@ label{font-size:12px;color:var(--mute)}.hide{display:none}.err{color:#c0392b;fon
 </div>
 </div>
 
+<script src="config.js"></script>
 <script>
-var SB_URL="https://hjumlfaruheksjhzszsb.supabase.co";
-var SB_KEY="sb_publishable_Nl-c0-FyAHPMqIrY0XKHCA_9rahcxc4";
 var NOW=new Date().getFullYear();
 var TABS=[["alumni","Alumni"],["rector","Rectors"],["watchman","Watchmen"],["mess","Mess"],["bday","Birthdays"]];
 var S={rows:[],tab:"alumni"};
@@ -83,7 +81,8 @@ function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function show(id,on){$(id).classList[on?"remove":"add"]("hide")}
 function call(path,body,extra){
-  var h={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"};
+  var h={"apikey":SB_KEY,"Content-Type":"application/json"};
+  if(SB_KEY.indexOf("eyJ")==0)h["Authorization"]="Bearer "+SB_KEY;
   if(extra)for(var k in extra)h[k]=extra[k];
   return fetch(SB_URL+"/rest/v1/"+path,{method:"POST",headers:h,body:JSON.stringify(body)});
 }
@@ -108,8 +107,8 @@ function card(m,staff){
   var nm=(m.first_name+" "+(m.surname||"")).trim(),
       ini=((m.first_name||"")[0]||"")+((m.surname||"")[0]||""),
       d=digits(m.mobile),w=digits(m.whatsapp||m.mobile),st=fmt(m.stays);
-  return '<div class="box card"><div class="av">'+esc(ini.toUpperCase())+'</div><div style="flex:1;min-width:0"><div class="nm">'+esc(nm)+'</div>'+
-   '<div class="mt">'+esc([m.profession,m.city].filter(Boolean).join(" · "))+'</div>'+
+  return '<div class="box card"><div class="av">'+esc(ini.toUpperCase())+'</div><div style="flex:1;min-width:0"><div class="nm">'+esc(nm)+(m.nickname?' <span class="mt">“'+esc(m.nickname)+'”</span>':"")+'</div>'+
+   '<div class="mt">'+esc([m.designation,m.organisation].filter(Boolean).join(" · ")||m.profession||"")+'</div>'+(m.qualification||m.profession&&(m.designation||m.organisation)?'<div class="mt">'+esc([m.qualification,(m.designation||m.organisation)?m.profession:""].filter(Boolean).join(" · "))+'</div>':"")+(m.native_place||m.city?'<div class="mt">'+(m.city?'Now: '+esc(m.city):"")+(m.city&&m.native_place?' · ':"")+(m.native_place?'Native: '+esc(m.native_place):"")+'</div>':"")+
    (m.keywords?'<div class="kw">'+esc(m.keywords)+'</div>':"")+
    (st?'<div class="mt">'+(staff?"Tenure: ":"Stayed: ")+esc(st)+'</div>':"")+
    '<div style="margin-top:6px">'+(d.length==10?'<a class="act" href="tel:+91'+d+'">Call</a>':"")+(w.length==10?'<a class="act" href="https://wa.me/91'+w+'" target="_blank" rel="noopener">WhatsApp</a>':"")+'</div></div></div>';
@@ -146,7 +145,7 @@ function render(){
   var a=yf>0?yf:1900,z=yt>0?yt:NOW;
   var rows=S.rows.filter(function(m){
     if(m.kind!=S.tab)return false;
-    if(q&&[m.first_name,m.surname,m.city,m.profession,m.keywords,m.mobile].join(" ").toLowerCase().indexOf(q)<0)return false;
+    if(q&&[m.first_name,m.surname,m.nickname,m.city,m.native_place,m.profession,m.qualification,m.organisation,m.designation,m.keywords,m.mobile].join(" ").toLowerCase().indexOf(q)<0)return false;
     if(rng&&!overlap(m.stays,a,z))return false;
     return true;
   }).sort(function(x,y){return (x.first_name+x.surname).localeCompare(y.first_name+y.surname)});
