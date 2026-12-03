@@ -32,6 +32,9 @@ label{font-size:12px;color:var(--mute)}.hide{display:none}.err{color:#c0392b;fon
 #pv{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:9}
 #pv.hide{display:none}
 #pv img{max-width:100%;max-height:62vh;border-radius:12px}#pv .c{color:#fff;font-size:13px;text-align:center}
+#bp{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+#bp.hide{display:none}#bp .in{background:var(--card);border-radius:18px;padding:22px 18px;max-width:360px;width:100%;text-align:center}
+#bp .big{font-size:44px;line-height:1}#bp .it{margin:10px 0}
 </style>
 </head>
 <body>
@@ -60,6 +63,7 @@ label{font-size:12px;color:var(--mute)}.hide{display:none}.err{color:#c0392b;fon
 </div>
 
 <div id="pv" class="hide"></div>
+<div id="bp" class="hide"></div>
 <div id="app" class="hide">
   <div id="bd"></div>
   <div class="tabs" id="tabs"></div>
@@ -100,7 +104,7 @@ function unlock(pw,auto){
   }).then(function(rows){
     if(!rows)return;
     S.rows=rows;try{localStorage.setItem("mh_pw",pw)}catch(e){}
-    show("gate",false);show("app",true);$("pw").value="";render();
+    show("gate",false);show("app",true);$("pw").value="";render();birthdayPopup();
   }).catch(function(){ if(!auto)$("gerr").textContent="Could not connect. Check your internet." });
 }
 function fmt(st){return (st||[]).map(function(s){
@@ -126,6 +130,18 @@ function bdays(){
     if(d<t)d=new Date(NOW+1,+p[1]-1,+p[0]);
     return{m:m,days:Math.round((d-t)/864e5),on:d}
   }).sort(function(a,b){return a.days-b.days});
+}
+
+function birthdayPopup(){
+  var t=bdays().filter(function(x){return x.days==0});if(!t.length)return;
+  var n=new Date(),k=n.getFullYear()+"-"+(n.getMonth()+1)+"-"+n.getDate();
+  try{if(localStorage.getItem("mh_bp")==k)return}catch(e){}
+  $("bp").innerHTML='<div class="in"><div class="big">🎂</div><h2 style="margin:8px 0">Birthday today!</h2>'+
+   t.map(function(x){var m=x.m,nm=(m.first_name+" "+(m.surname||"")).trim(),w=digits(m.whatsapp||m.mobile);
+     return '<div class="it"><b>'+esc(nm)+'</b>'+(w.length==10?'<br><a class="act" style="margin:0" href="https://wa.me/91'+w+'?text='+encodeURIComponent("Happy Birthday "+m.first_name+"! 🎉")+'" target="_blank" rel="noopener">Send wishes on WhatsApp</a>':"")+'</div>'}).join("")+
+   '<button class="pri" id="bpx" style="margin-top:10px">Close</button></div>';
+  show("bp",true);
+  $("bpx").onclick=function(){show("bp",false);try{localStorage.setItem("mh_bp",k)}catch(e){}};
 }
 function renderBanner(){
   var today=bdays().filter(function(x){return x.days==0});
