@@ -22,12 +22,15 @@ input,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line)
 .row{display:flex;gap:8px;align-items:flex-end}.row>div{flex:1}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .card{display:flex;gap:12px}
-.av{width:42px;height:42px;border-radius:50%;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-weight:700;flex:none}
+.av{overflow:hidden;width:48px;height:48px;border-radius:50%;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-weight:700;flex:none}
 .nm{font-weight:650}.kw{color:var(--mute);font-size:12px}
 a.act{color:var(--acc);text-decoration:none;font-size:13px;margin-right:14px;font-weight:600}
 .bday{background:var(--acc2);border:1px solid var(--acc)}
 h3{font-size:14px;color:var(--mute);margin:14px 2px 6px}
 label{font-size:12px;color:var(--mute)}.hide{display:none}.err{color:#c0392b;font-size:13px;min-height:18px}
+.av img{width:100%;height:100%;object-fit:cover}.av.ph{cursor:pointer}
+#pv{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:9}
+#pv img{max-width:100%;max-height:62vh;border-radius:12px}#pv .c{color:#fff;font-size:13px;text-align:center}
 </style>
 </head>
 <body>
@@ -55,6 +58,7 @@ label{font-size:12px;color:var(--mute)}.hide{display:none}.err{color:#c0392b;fon
   <button id="jback">Back</button>
 </div>
 
+<div id="pv" class="hide"></div>
 <div id="app" class="hide">
   <div id="bd"></div>
   <div class="tabs" id="tabs"></div>
@@ -107,7 +111,8 @@ function card(m,staff){
   var nm=(m.first_name+" "+(m.surname||"")).trim(),
       ini=((m.first_name||"")[0]||"")+((m.surname||"")[0]||""),
       d=digits(m.mobile),w=digits(m.whatsapp||m.mobile),st=fmt(m.stays);
-  return '<div class="box card"><div class="av">'+esc(ini.toUpperCase())+'</div><div style="flex:1;min-width:0"><div class="nm">'+esc(nm)+(m.nickname?' <span class="mt">“'+esc(m.nickname)+'”</span>':"")+'</div>'+
+  var av=m.photo_url?'<img src="'+esc(m.photo_url)+'" loading="lazy" alt="" onerror="this.remove()">':esc(ini.toUpperCase());
+  return '<div class="box card" data-id="'+esc(m.id)+'"><div class="av'+(m.photo_url?' ph':'')+'">'+av+'</div><div style="flex:1;min-width:0"><div class="nm">'+esc(nm)+(m.nickname?' <span class="mt">“'+esc(m.nickname)+'”</span>':"")+'</div>'+
    '<div class="mt">'+esc([m.designation,m.organisation].filter(Boolean).join(" · ")||m.profession||"")+'</div>'+(m.qualification||m.profession&&(m.designation||m.organisation)?'<div class="mt">'+esc([m.qualification,(m.designation||m.organisation)?m.profession:""].filter(Boolean).join(" · "))+'</div>':"")+(m.native_place||m.city?'<div class="mt">'+(m.city?'Now: '+esc(m.city):"")+(m.city&&m.native_place?' · ':"")+(m.native_place?'Native: '+esc(m.native_place):"")+'</div>':"")+
    (m.keywords?'<div class="kw">'+esc(m.keywords)+'</div>':"")+
    (st?'<div class="mt">'+(staff?"Tenure: ":"Stayed: ")+esc(st)+'</div>':"")+
@@ -152,6 +157,16 @@ function render(){
   $("count").textContent=rows.length+" found"+(rng?" for batch "+(yf>0?yf:"start")+"–"+(yt>0?yt:"present"):"");
   $("list").innerHTML=rows.map(function(m){return card(m,S.tab!="alumni")}).join("")||'<div class="mt">No matches. Try a wider year range.</div>';
 }
+
+$("list").onclick=function(e){
+  var t=e.target;while(t&&t!==this&&!(t.classList&&t.classList.contains("av")))t=t.parentNode;
+  if(!t||t===this||!t.classList.contains("ph"))return;
+  var id=t.parentNode.getAttribute("data-id"),m=S.rows.filter(function(x){return x.id==id})[0];if(!m)return;
+  var nm=(m.first_name+" "+(m.surname||"")).trim();
+  $("pv").innerHTML='<div class="c"><b>'+esc(nm)+'</b></div><img src="'+esc(m.photo_url)+'" alt="">'+(m.old_photo_url?'<div class="c">Hostel days</div><img src="'+esc(m.old_photo_url)+'" alt="" style="max-height:30vh">':"")+'<div class="c">Tap anywhere to close</div>';
+  show("pv",true);
+};
+$("pv").onclick=function(){show("pv",false)};
 $("q").oninput=$("yf").oninput=$("yt").oninput=render;
 $("clr").onclick=function(){$("q").value=$("yf").value=$("yt").value="";render()};
 $("go").onclick=function(){unlock($("pw").value,false)};
